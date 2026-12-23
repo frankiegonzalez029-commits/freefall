@@ -93,6 +93,19 @@ def test_every_python_dependency_is_pinned_exactly(gate, tmp_path):
     assert lines and all("==" in line and ";" not in line for line in lines)
 
 
+def test_nothing_uses_pillow_imagemath():
+    # The Makefile ignores CVE-2026-137940, a crash in Pillow's ImageMath, only
+    # because nothing here uses it. Delete this together with that ignore.
+    files = [p for d in ("src", "scripts", "app/scripts") for p in (ROOT / d).rglob("*.py")]
+    assert files
+    users = [
+        str(p.relative_to(ROOT))
+        for p in files
+        if "imagingmath" in (t := p.read_text("utf-8").lower()) or "imagemath" in t
+    ]
+    assert users == []
+
+
 def test_leak_patterns(gate):
     home = "/" + "Users/" + "someone/project"
     assert gate.MACHINE_PATH.search(home)
